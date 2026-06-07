@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TSV to JS Object Array Converter</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #1e1e2f;
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      margin-bottom: 1rem;
+    }
+    input[type="file"], button {
+      background: #292946;
+      color: #e0e0e0;
+      border: 1px solid #444;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover, input[type="file"]:hover {
+      background: #3a3a5f;
+    }
+    #output-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 80%;
+      margin-top: 1.5rem;
+    }
+    pre {
+      background: #2d2d3f;
+      color: #a6e3a1;
+      padding: 1rem;
+      border-radius: 6px;
+      flex-grow: 1;
+      max-height: 50vh;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    #copyBtn.copied {
+      background: #3ca374;
+      border-color: #3ca374;
+    }
+  </style>
+</head>
+<body>
+  <h1>TSV → JavaScript Object Array Converter</h1>
+  <input type="file" id="tsvInput" accept=".tsv" />
+
+  <div id="output-container">
+    <pre id="output">Upload a TSV file to convert...</pre>
+    <button id="copyBtn" disabled>Copy</button>
+  </div>
+
+  <script>
+    const tsvInput = document.getElementById('tsvInput');
+    const output = document.getElementById('output');
+    const copyBtn = document.getElementById('copyBtn');
+    let jsonText = '';
+
+    tsvInput.addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const text = e.target.result.trim();
+        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+        const headers = lines.shift().split('\t').map(h => h.trim());
+
+        const data = lines.map(line => {
+          const values = line.split('\t');
+          const obj = {};
+          headers.forEach((key, i) => obj[key] = values[i] ?? '');
+          return obj;
+        });
+
+        jsonText = JSON.stringify(data, null, 2);
+        output.textContent = jsonText;
+        copyBtn.disabled = false;
+
+        console.log("TSV converted to array of objects:", data);
+      };
+      reader.readAsText(file);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!jsonText) return;
+      await navigator.clipboard.writeText(jsonText);
+      copyBtn.textContent = 'Copied!';
+      copyBtn.classList.add('copied');
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+        copyBtn.classList.remove('copied');
+      }, 1500);
+    });
+  </script>
+</body>
+</html>
